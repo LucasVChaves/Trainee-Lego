@@ -1,0 +1,102 @@
+#include "NXTDefs.h"
+
+#define MOT_LEFT OUT_A
+#define MOT_CENTER OUT_B
+#define MOT_RIGHT OUT_C
+
+#define SENS_LEFT IN_A
+#define SENS_CENTER IN_B
+#define SENS_RIGHT IN_C
+
+#define DIST_THRESHOLD 40
+#define PWR_MAX 100
+#define PWR_TURN 75
+#define PWR_SEARCH 50
+
+dseg segment
+  dist_left byte
+  dist_center byte
+  dist_right byte
+  cmp_flag byte
+dseg ends
+
+thread main
+  // 5 Segundos pre luta
+  wait 5000
+
+  SetSensorLowspeed(SENS_LEFT)
+  SetSensorLowspeed(SENS_CENTER)
+  SetSensorLowspeed(SENS_RIGHT)
+
+  // TODO: CHECKAR DIRECOES DOS MOTORES
+
+  // --- Olezinho ---
+  // Gira para esquerda
+  Off(MOT_CENTER)
+  OnRev(MOT_LEFT, PWR_TURN)
+  OnFwd(MOT_RIGHT, PWR_TURN)
+  wait 300
+  // Avanca
+  OnFwd(MOT_LEFT, PWR_TURN)
+  OnFwd(MOT_RIGHT, PWR_TURN)
+  OnFwd(MOT_CENTER, PWR_TURN)
+  wait 500
+  // Gira para direita
+  Off(MOT_CENTER)
+  OnFwd(MOT_LEFT, PWR_TURN)
+  OnRev(MOT_RIGHT, PWR_TURN)
+  wait 1200
+  
+  // --- Autonoma ---
+SearchLoop:
+  // Oponente no centro
+  ReadSensorUS(SENS_CENTER, dist_center)
+  cmp OP_LT, cmp_flag, dist_center, DIST_THRESHOLD
+  brt AttackCenter, cmp_flag
+
+  // Oponente na esquerda
+  ReadSensorUS(SENS_LEFT, dist_left)
+  cmp OP_LT, cmp_flag, dist_left, DIST_THRESHOLD
+  brt AttackLeft, cmp_flag
+
+  // Oponente na direita
+  ReadSensorUS(SENS_RIGHT, dist_right)
+  cmp OP_LT, cmp_flag, dist_right, DIST_THRESHOLD
+  brt AttackRight, cmp_flag
+
+  // Default
+  jmp Search
+
+AttackCenter:
+    // Empurra reto com os 3 motores
+    // Sincroniza o PID dos dois motores laterais, pra andar reto de vdd
+    OnFwdSync(OUT_AC, PWR_MAX, 0)
+    // O motor central foda-se, o PID nn importa
+    OnFwdReg(MOT_CENTER, PWR_MAX)
+    jmp LoopEnd
+
+AttackLeft:
+    // Gira para esquerda
+    Off(MOT_CENTER)
+    OnRev(MOT_LEFT, PWR_MAX)
+    OnFwd(MOT_RIGHT, PWR_MAX)
+    jmp LoopEnd
+
+AttackRight:
+    // Gira para direita
+    Off(MOT_CENTER)
+    OnFwd(MOT_LEFT, PWR_MAX)
+    OnRev(MOT_RIGHT, PWR_MAX)
+    jmp LoopEnd
+
+Search:
+    // Gira no proprio eixo com menos velocidade. Para esquerda claro
+    Off(MOT_CENTER)
+    OnRev(MOT_LEFT, PWR_SEARCH)
+    OnFwd(MOT_RIGHT, PWR_SEARCH)
+
+LoopEnd:
+    // Delay pro barramento I2C nao morrer
+    wait 50
+    jmp SearchLoop
+endt
