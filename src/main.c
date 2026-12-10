@@ -6,9 +6,9 @@
 #pragma config(Motor,  motorC, motRight,       tmotorNXT, PIDControl, encoder)
 
 const int DIST_THRESHOLD = 40;
-const int PWR_MAX        = 100;
-const int PWR_TURN       = 75;
-const int PWR_SEARCH     = 50;
+const int PWR_MAX        = -100;
+const int PWR_TURN       = -75;
+const int PWR_SEARCH     = -50;
 
 void driveStraight(int power)
 {
