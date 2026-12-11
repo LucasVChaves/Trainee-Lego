@@ -8,7 +8,8 @@
 const int DIST_THRESHOLD = 40;
 const int PWR_MAX        = -100;
 const int PWR_TURN       = -75;
-const int PWR_SEARCH     = -50;
+const int PWR_MED        = -50;
+const int PWR_SEARCH     = -40;
 
 void driveStraight(int power)
 {
@@ -28,13 +29,22 @@ void tankTurn(int leftPower, int rightPower)
     motor[motRight]  = rightPower;
 }
 
+void medTurn(int leftPower, int rightPower, int centerPower)
+{
+    nSyncedMotors = synchNone;
+
+    motor[motCenter] = centerPower;
+    motor[motLeft]   = leftPower;
+    motor[motRight]  = rightPower;
+}
+
 void executeOle()
 {
     // Gira a esquerda
     tankTurn(-PWR_TURN, PWR_TURN);
     wait1Msec(300);
 
-    // Avança 100 mm putasso
+    // Avanca 100 mm putasso
     driveStraight(PWR_TURN);
     wait1Msec(500);
 
@@ -57,13 +67,21 @@ task main()
         {
             driveStraight(PWR_MAX);
         }
+        else if (SensorValue[sensLeft] < DIST_THRESHOLD && SensorValue[sensCenter] < DIST_THRESHOLD)
+        {
+            medTurn(PWR_TURN, -PWR_TURN, PWR_MED);
+        }
+        else if (SensorValue[sensRight] < DIST_THRESHOLD && SensorValue[sensCenter] < DIST_THRESHOLD)
+        {
+            medTurn(-PWR_TURN, PWR_TURN, PWR_MED);
+        }
         else if (SensorValue[sensLeft] < DIST_THRESHOLD)
         {
-            tankTurn(-PWR_MAX, PWR_MAX);
+            tankTurn(PWR_MAX, -PWR_MAX);
         }
         else if (SensorValue[sensRight] < DIST_THRESHOLD)
         {
-            tankTurn(PWR_MAX, -PWR_MAX);
+            tankTurn(-PWR_MAX, PWR_MAX);
         }
         else
         {
